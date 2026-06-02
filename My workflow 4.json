@@ -1,0 +1,362 @@
+{
+  "name": "My workflow 4",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 7
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "e7e5f79a-26ec-4a88-93d1-d3216832d768",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "1F96pD6jwWxqNvstQX71z85TMpYRJ6hOZ",
+          "mode": "list",
+          "cachedResultName": "feedback_intake+(Responses) 2.xlsx",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1F96pD6jwWxqNvstQX71z85TMpYRJ6hOZ/edit?usp=drivesdk&ouid=109437935894837306872&rtpof=true&sd=true"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        208,
+        0
+      ],
+      "id": "e13badff-9900-4b15-b9e0-e1db7dad8b5e",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "cZ03M4h7uPXJwVdZ",
+          "name": "Google Drive OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "xlsx",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        416,
+        0
+      ],
+      "id": "85c02f9d-831f-4c44-8961-f7f731151e7d",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "inputText": "={{ $json['Product Feedback'] }}",
+        "options": {
+          "categories": "Positive, Neutral, Negative",
+          "systemPromptTemplate": "Analyze the sentiment. Output JSON only\n{\"sentiment\":\"Positive/Neutral/Negative\"}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.sentimentAnalysis",
+      "typeVersion": 1.1,
+      "position": [
+        624,
+        0
+      ],
+      "id": "5c9b3c7d-1e4e-4b97-bb05-1bb6569de4f7",
+      "name": "Sentiment Analysis"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-5-mini"
+        },
+        "responsesApiEnabled": false,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        560,
+        208
+      ],
+      "id": "9b32df33-d0b8-42b1-9b90-f0cf0eafe5cc",
+      "name": "OpenAI Chat Model",
+      "alwaysOutputData": false,
+      "credentials": {
+        "openAiApi": {
+          "id": "SvPXf20eeLeHLZ0F",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "field": "sentimentAnalysis"
+            }
+          ]
+        },
+        "fieldsToSplitBy": "sentimentAnalysis",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        976,
+        -94
+      ],
+      "id": "ec7866a8-13de-4c21-b5b2-4aebd0b54d4e",
+      "name": "Summarize"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "914ca336-3516-4691-9399-db3d2a415ba5",
+              "name": "positive_count",
+              "value": "={{ $json.count_sentimentAnalysis }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1184,
+        -94
+      ],
+      "id": "2ff9eaa7-93ed-4d24-952f-d4c6eece1e30",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "fieldsToSummarize": {
+          "values": [
+            {
+              "field": "sentimentAnalysis"
+            }
+          ]
+        },
+        "fieldsToSplitBy": "sentimentAnalysis",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.summarize",
+      "typeVersion": 1.1,
+      "position": [
+        976,
+        112
+      ],
+      "id": "0fa60b26-1299-463f-b0cb-77d41f2fe9c1",
+      "name": "Summarize1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "96f4e4c7-66c6-469a-9e94-d8c392b6f946",
+              "name": "negative_count",
+              "value": "={{ $json.count_sentimentAnalysis }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1184,
+        112
+      ],
+      "id": "4dc4c1cf-1313-4cf7-a8f3-fc76e7c2ed1a",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1440,
+        16
+      ],
+      "id": "95c35fa4-4cbc-4679-87f2-27784d291c09",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://sgbaby.app.n8n.cloud/webhook-test/8e9f7882-6a65-4a44-8bdf-fe1f284bf0df",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n\"positives\":{{ $json.positive_count }},\n\"negatives\":{{ $json.negative_count }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1648,
+        16
+      ],
+      "id": "91d0493a-c79b-4e3c-8d57-3b575a755173",
+      "name": "HTTP Request"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Sentiment Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Sentiment Analysis",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sentiment Analysis": {
+      "main": [
+        [
+          {
+            "node": "Summarize",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [],
+        [
+          {
+            "node": "Summarize1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "e624afb1-b65a-40fb-a386-b8508b22a6e5",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "305051850e48a75b8fc7c1bdeb5a48272af6520c88f7676bcea4171fbad7927b"
+  },
+  "id": "OdYPA5ljjiBWvcTr",
+  "tags": []
+}
